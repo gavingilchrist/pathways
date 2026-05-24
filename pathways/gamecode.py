@@ -100,7 +100,7 @@ class PlayArray(object):
         """
         if final:
             sc_txt = f'Final score: {self.score}   '
-            cl_txt = ' '*30
+            cl_txt = '   Click to play again'
         else:
             sc_txt = f'Score: {self.score}   '
             cl_txt = f'   {42 - self.cards.card_num} cards left'
@@ -309,6 +309,15 @@ def play():
     card = Card(next(pa.cards), pa, pa.center())
     pa.show_score()
 
+    def new_game():
+        pa.cards.reset()
+        pa.reset()
+        card = Card(next(pa.cards), pa, pa.center())
+        card.place(force=True)
+        card = Card(next(pa.cards), pa, pa.center())
+        pa.show_score()
+        return card
+
     # Game loop
     run = True
     gameon = True
@@ -316,21 +325,26 @@ def play():
         for event in pygame.event.get():
             if event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
                 run = False
-            elif gameon:
-                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    if card.place():
-                        nextcard = next(pa.cards)
-                        if nextcard is None:
-                            pa.show_score(final=True)
-                            gameon = False
-                        else:
-                            card = Card(nextcard, pa, event.pos)
-                            pa.show_score()
-                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
-                    card.rotate()
-                elif event.type == pygame.MOUSEMOTION:
-                    card.move_to(event.pos)
-                
+            elif not gameon:
+                if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                        or event.type == pygame.KEYDOWN
+                        and event.key in (pygame.K_RETURN, pygame.K_SPACE)):
+                    card = new_game()
+                    gameon = True
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if card.place():
+                    nextcard = next(pa.cards)
+                    if nextcard is None:
+                        pa.show_score(final=True)
+                        gameon = False
+                    else:
+                        card = Card(nextcard, pa, event.pos)
+                        pa.show_score()
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 3:
+                card.rotate()
+            elif event.type == pygame.MOUSEMOTION:
+                card.move_to(event.pos)
+
         pygame.display.update()
 
     pygame.quit()
